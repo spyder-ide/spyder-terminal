@@ -74,7 +74,7 @@ class ChannelHandler(QObject):
         self.sig_closed.emit()
 
 
-class TerminalWidget(QFrame, SpyderWidgetMixin):
+class TerminalWidget(SpyderWidgetMixin, QFrame):
     """Terminal widget."""
     zdotdir = os.environ.get('ZDOTDIR') or os.environ.get('HOME')  # what about windows?
     ENV_ROUTES = {
@@ -109,7 +109,8 @@ class TerminalWidget(QFrame, SpyderWidgetMixin):
         config_id=None,
     ):
         """Frame main constructor."""
-        super().__init__(parent, class_parent=parent)
+        QFrame.__init__(self, parent)
+        SpyderWidgetMixin.__init__(self, class_parent=parent)
         url = 'http://127.0.0.1:{0}?path={1}'.format(port, path)
         self.handler = ChannelHandler(self)
         self.handler.sig_ready.connect(lambda: self.terminal_ready.emit())
@@ -410,7 +411,7 @@ class TerminalWidget(QFrame, SpyderWidgetMixin):
         self.setStyleSheet(css.toString())
 
 
-class TermView(QWebEngineView, SpyderWidgetMixin):
+class TermView(SpyderWidgetMixin, QWebEngineView):
     """XTerm Wrapper."""
     sig_focus_in_event = Signal()
     """
@@ -424,7 +425,8 @@ class TermView(QWebEngineView, SpyderWidgetMixin):
 
     def __init__(self, parent, term_url='http://127.0.0.1:8070', handler=None):
         """Webview main constructor."""
-        super().__init__(parent, class_parent=parent)
+        QWebEngineView.__init__(self, parent)
+        SpyderWidgetMixin.__init__(self, class_parent=parent)
         # Define a profile instance so each webview is independent even when
         # pointing to the same URL
         # Don't set parent to prevent warning when releasing profile
@@ -437,8 +439,6 @@ class TermView(QWebEngineView, SpyderWidgetMixin):
         self.channel.registerObject('handler', handler)
 
         self.term_url = QUrl(term_url)
-        self.load(self.term_url)
-        self.focusProxy().installEventFilter(self)
 
         self.document = self.page()
         try:
@@ -449,6 +449,8 @@ class TermView(QWebEngineView, SpyderWidgetMixin):
         self.initial_y_pos = 0
         self.setFocusPolicy(Qt.ClickFocus)
         self.setup()
+        self.load(self.term_url)
+        self.focusProxy().installEventFilter(self)
 
     def setup(self):
         """Create the terminal context menu."""
@@ -473,7 +475,7 @@ class TermView(QWebEngineView, SpyderWidgetMixin):
 
     def copy(self):
         """Copy unicode text from terminal."""
-        self.triggerPageAction(QWebEnginePage.Copy)
+        self.triggerPageAction(QWebEnginePage.WebAction.Copy)
 
     def paste(self):
         """Paste unicode text into terminal."""
@@ -528,7 +530,7 @@ class TermView(QWebEngineView, SpyderWidgetMixin):
         if event.type() == QEvent.ShortcutOverride:
             self.keyPressEvent(event)
             return True
-        return True
+        return super().event(event)
 
     def keyPressEvent(self, event):
         """Qt override method."""
@@ -560,6 +562,23 @@ class TermView(QWebEngineView, SpyderWidgetMixin):
         else:
             super().keyPressEvent(event)
 
+    def load(self, url):
+        """
+        Load url.
+
+        This is reimplemented to install our event filter after the
+        url is loaded.
+        """
+        super().load(url)
+
+        # This is required to catch an error with some compilations of Qt/PyQt
+        # packages, for which it seems this functionality is not working.
+        # Fixes spyder-ide/spyder#19818
+        try:
+            self.focusProxy().installEventFilter(self)
+        except AttributeError:
+            pass
+
     def eventFilter(self, widget, event):
         """
         Handle events that affect the view.
@@ -578,7 +597,7 @@ def test():
     """Plugin visual test."""
     from spyder.utils.qthelpers import qapplication
     app = qapplication(test_time=8)
-    term = TerminalWidget(None)
+    term = TerminalWidget(None, 8080)
     # term.resize(900, 700)
     term.show()
     sys.exit(app.exec_())
