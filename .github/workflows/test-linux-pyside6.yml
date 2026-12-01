@@ -20,6 +20,7 @@ jobs:
       USE_CONDA: ${{ matrix.INSTALL_TYPE == 'conda' }}
       USE_GDB: 'false'
       SPYDER_QT_BINDING: ${{ matrix.SPYDER_QT_BINDING }}
+      QTWEBENGINE_CHROMIUM_FLAGS: '--disable-gpu --no-sandbox'
     strategy:
       fail-fast: false
       matrix:

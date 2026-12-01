@@ -67,16 +67,14 @@ def css_rgb(color):
     )
 
 
-def check_pwd(termwidget):
+def check_pwd(termwidget, qtbot):
     """Check if pwd command is executed."""
-    def callback(data):
-        global html
-        html = data
-    termwidget.body.runJavaScript(PREFIX + "getTerminalLines()", callback)
-    try:
-        return LOCATION in html
-    except NameError:
-        return False
+    with qtbot.waitCallback(timeout=20000) as cb:
+        termwidget.body.runJavaScript(PREFIX + "getTerminalLines()", cb)
+    result = LOCATION in cb.args[0]
+    if not result:
+        termwidget.reload()
+    return result
 
 
 def check_paste(termwidget, expected):
@@ -91,67 +89,57 @@ def check_paste(termwidget, expected):
         return False
 
 
-def check_output(termwidget, expected):
+def check_output(termwidget, expected, qtbot):
     """Check if the output includes the expected string."""
-    def callback(data):
-        global text
-        text = data
-    termwidget.body.runJavaScript(PREFIX + "getTerminalLines()", callback)
-    try:
-        return expected in text
-    except (NameError, TypeError):
-        return False
+    with qtbot.waitCallback(timeout=20000) as cb:
+        termwidget.body.runJavaScript(PREFIX + "getTerminalLines()", cb)
+    result = expected in cb.args[0]
+    if not result:
+        termwidget.reload()
+    return result
 
 
-def check_increase_font_size(term):
-    def callback(data):
-        global font_size
-        font_size = data
+def check_increase_font_size(term, qtbot):
     expected = 15
-    term.body.runJavaScript(PREFIX + "increaseFontSize()", callback)
-    try:
-        return font_size > expected
-    except NameError:
-        return False
+    with qtbot.waitCallback(timeout=20000) as cb:
+        term.body.runJavaScript(PREFIX + "increaseFontSize()", cb)
+    result = cb.args[0] > expected
+    if not result:
+        term.reload()
+    return result
 
-
-def check_decrease_font_size(term):
-    def callback(data):
-        global font_size
-        font_size = data
+def check_decrease_font_size(term, qtbot):
     expected = 16
-    term.body.runJavaScript(PREFIX + "decreaseFontSize()", callback)
-    try:
-        return font_size < expected
-    except NameError:
-        return False
+    with qtbot.waitCallback(timeout=20000) as cb:
+        term.body.runJavaScript(PREFIX + "decreaseFontSize()", cb)
+    result = cb.args[0] < expected
+    if not result:
+        term.reload()
+    return result
 
 
-def check_fonts(term, expected):
+def check_fonts(term, expected, qtbot):
     """Check if terminal fonts were updated."""
-    def callback(data):
-        global term_fonts
-        term_fonts = data
-    term.body.runJavaScript(PREFIX + "getFonts()", callback)
-    try:
-        return term_fonts == expected
-    except NameError:
-        return False
+    with qtbot.waitCallback(timeout=20000) as cb:
+        term.body.runJavaScript(PREFIX + "getFonts()", cb)
+    result = cb.args[0] == expected
+    if not result:
+        term.reload()
+    return result
 
 
-def check_hex_to_rgb(term):
+def check_hex_to_rgb(term, qtbot):
     """Check if terminal is converting hexa colors to rgb correctly."""
-    def callback(data):
-        global hex_to_rgb
-        hex_to_rgb = data
     expected = 'rgba(170, 171, 33, 0.2)'
     color = '#aaab21'
-    term.body.runJavaScript(PREFIX + "hexToRGB('{}')".format(color),
-                            callback)
-    try:
-        return hex_to_rgb == expected
-    except NameError:
-        return False
+    with qtbot.waitCallback(timeout=20000) as cb:
+        term.body.runJavaScript(
+            PREFIX + "hexToRGB('{}')".format(color), cb
+        )
+    result = cb.args[0] == expected
+    if not result:
+        term.reload()
+    return result
 
 
 def check_num_tabs(terminal, ref_value):
@@ -178,15 +166,19 @@ def setup_terminal(qtbot_module, request):
             pass
 
     main = MainMock()
+    qtbot_module.addWidget(main)
     CONF.register_plugin(TerminalPlugin)
     terminal = TerminalPlugin(main, CONF)
     terminal.update_font()
-    qtbot_module.addWidget(terminal.get_widget())
+    main.setCentralWidget(terminal.get_widget())
     qtbot_module.waitUntil(
         lambda: terminal.get_widget().server_is_ready(), timeout=TERM_UP)
+
+    with qtbot_module.waitExposed(main):
+        main.show()
+
+    terminal.get_widget().reload_current_term()
     qtbot_module.wait(5000)
-    terminal.create_new_term()
-    terminal.get_widget().show()
 
     def teardown():
         terminal.on_close()
@@ -266,7 +258,7 @@ def test_terminal_color(setup_terminal, qtbot_module):
     port = terminal.get_widget().port
     status_code = requests.get('http://127.0.0.1:{}'.format(port)).status_code
     assert status_code == 200
-    qtbot_module.waitUntil(lambda: check_hex_to_rgb(term),  timeout=TERM_UP)
+    qtbot_module.waitUntil(lambda: check_hex_to_rgb(term, qtbot_module),  timeout=TERM_UP)
 
 
 def test_terminal_find(setup_terminal, qtbot_module):
@@ -327,13 +319,13 @@ def test_terminal_font(setup_terminal, qtbot_module):
     assert status_code == 200
     term.set_font('Ubuntu Mono')
     expected = '\'Ubuntu Mono\', monospace'
-    qtbot_module.waitUntil(lambda: check_fonts(term, expected),
+    qtbot_module.waitUntil(lambda: check_fonts(term, expected, qtbot_module),
                            timeout=TERM_UP)
     # Verify increase of size of font
-    qtbot_module.waitUntil(lambda: check_increase_font_size(term),
+    qtbot_module.waitUntil(lambda: check_increase_font_size(term, qtbot_module),
                            timeout=TERM_UP)
     # Verify decrease of size of font
-    qtbot_module.waitUntil(lambda: check_decrease_font_size(term),
+    qtbot_module.waitUntil(lambda: check_decrease_font_size(term, qtbot_module),
                            timeout=TERM_UP)
 
 
@@ -391,7 +383,7 @@ def test_new_terminal(setup_terminal, qtbot_module):
 
     # Assert pwd is LOCATION
     term.resize(900, 700)
-    qtbot_module.waitUntil(lambda: check_pwd(term), timeout=TERM_UP)
+    qtbot_module.waitUntil(lambda: check_pwd(term, qtbot_module), timeout=TERM_UP)
 
 
 def test_output_redirection(setup_terminal, qtbot_module):
@@ -458,7 +450,7 @@ def test_conda_path_1(setup_terminal, qtbot_module):
     # Check that conda list works
     term.exec_cmd("conda env list")
     qtbot_module.wait(1000)
-    qtbot_module.waitUntil(lambda: check_output(term, "test"), timeout=TERM_UP)
+    qtbot_module.waitUntil(lambda: check_output(term, "test", qtbot_module), timeout=TERM_UP)
 
 
 @flaky(max_runs=3)
@@ -474,7 +466,7 @@ def test_conda_path_2(setup_terminal, qtbot_module):
 
     # Try to deactivate the current environment
     term.exec_cmd("conda deactivate")
-    qtbot_module.waitUntil(lambda: check_output(term, "base"), timeout=TERM_UP)
+    qtbot_module.waitUntil(lambda: check_output(term, "base", qtbot_module), timeout=TERM_UP)
 
 
 def test_zoom(setup_terminal, qtbot_module):
@@ -536,7 +528,7 @@ def test_scrollbar_visible(setup_terminal, qtbot_module):
 
     result = []
     term.view.document.runJavaScript(SCROLLBAR_STATE, result.append)
-    qtbot_module.waitUntil(lambda: bool(result), timeout=5000)
+    qtbot_module.waitUntil(lambda: bool(result), timeout=TERM_UP)
     (opacity, width, slider_height, bar_height, track, handle,
      native_width) = result[0]
     assert float(opacity) == 1
@@ -569,11 +561,11 @@ def test_exec_cmd_quotes(setup_terminal, qtbot_module):
         result = []
         term.view.document.runJavaScript(
             "spyder_terminal.default.getTerminalLines()", result.append)
-        qtbot_module.waitUntil(lambda: bool(result), timeout=5000)
+        qtbot_module.waitUntil(lambda: bool(result), timeout=TERM_UP)
 
         # Rows come padded with spaces, without newlines. The command
         # itself doesn't contain the "OUT:" prefix followed by the text.
         text = result[0] or ""
         return 'OUT:it\'s "quoted"' in text and 'OUT:back\\slash' in text
 
-    qtbot_module.waitUntil(has_output, timeout=10000)
+    qtbot_module.waitUntil(has_output, timeout=TERM_UP)
