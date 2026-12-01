@@ -1,4 +1,4 @@
-name: Linux tests with PySide6
+name: Tests with Qt6 bindings
 
 on:
   push:
@@ -10,28 +10,29 @@ on:
 
 jobs:
   build:
-    name: Py${{ matrix.PYTHON_VERSION }}, ${{ matrix.INSTALL_TYPE }}
-    runs-on: ubuntu-latest
-    env:
-      CI: 'true'
-      CODECOV_TOKEN: "273c981b-7851-4895-a4bb-07377c67791e"
-      OS: 'linux'
-      PYTHON_VERSION: ${{ matrix.PYTHON_VERSION }}
-      USE_CONDA: ${{ matrix.INSTALL_TYPE == 'conda' }}
-      USE_GDB: 'false'
-      SPYDER_QT_BINDING: ${{ matrix.SPYDER_QT_BINDING }}
-      QTWEBENGINE_CHROMIUM_FLAGS: '--disable-gpu --no-sandbox'
     strategy:
       fail-fast: false
       matrix:
-        INSTALL_TYPE: ['conda']
-        PYTHON_VERSION: ['3.11', '3.13']
-        SPYDER_QT_BINDING: ['pyside6']
+        OS: ['ubuntu', 'macos', 'windows']
+        PYTHON_VERSION: ['3.13']
+        SPYDER_QT_BINDING: ['pyside6', 'pyqt6']
+    name: Py${{ matrix.PYTHON_VERSION }}, ${{ matrix.SPYDER_QT_BINDING }}, ${{ matrix.OS }} 
+    runs-on: ${{ matrix.OS }}-latest
+    env:
+      CI: 'true'
+      OS: ${{ matrix.OS }}
+      CODECOV_TOKEN: "273c981b-7851-4895-a4bb-07377c67791e"
+      PYTHON_VERSION: ${{ matrix.PYTHON_VERSION }}
+      SPYDER_QT_BINDING: ${{ matrix.SPYDER_QT_BINDING }}
+      QT_API: ${{ matrix.SPYDER_QT_BINDING }}
+      PYTEST_QT_API: ${{ matrix.SPYDER_QT_BINDING }}
+      QTWEBENGINE_CHROMIUM_FLAGS: '--disable-gpu --no-sandbox'
     timeout-minutes: 120
     steps:
       - name: checkout branch
         uses: actions/checkout@v6
       - name: Install dependencies
+        if: matrix.OS == 'ubuntu'
         shell: bash
         run: |
           sudo apt-get update --fix-missing
@@ -61,8 +62,17 @@ jobs:
         shell: bash -l {0}
         run: conda env update --file spyder/requirements/main.yml
       - name: Install Spyder's dependencies (Linux)
+        if: matrix.OS == 'ubuntu'
         shell: bash -l {0}
         run: conda env update --file spyder/requirements/linux.yml
+      - name: Install Spyder's dependencies (macOS)
+        if: matrix.OS == 'macos'
+        shell: bash -l {0}
+        run: conda env update --file spyder/requirements/macos.yml
+      - name: Install Spyder's dependencies (Windows)
+        if: matrix.OS == 'windows'
+        shell: bash -l {0}
+        run: conda env update --file spyder/requirements/windows.yml
       - name: Install Spyder from source
         shell: bash -l {0}
         run: python -m pip install --no-deps spyder/
@@ -74,9 +84,14 @@ jobs:
       - name: Build static resources
         shell: bash -l {0}
         run: python setup.py build_static
-      - name: Run tests
+      - name: Run tests (Linux)
+        if: matrix.OS == 'ubuntu'
         shell: bash -l {0}
         run: xvfb-run --auto-servernum python runtests.py || xvfb-run --auto-servernum python runtests.py || xvfb-run --auto-servernum python runtests.py || xvfb-run --auto-servernum python runtests.py || xvfb-run --auto-servernum python runtests.py
+      - name: Run tests (Windows and macOS)
+        if: matrix.OS != 'ubuntu'
+        shell: bash -l {0}
+        run: python runtests.py || python runtests.py || python runtests.py || python runtests.py || python runtests.py
       - name: Coverage
         shell: bash -l {0}
         run: codecov

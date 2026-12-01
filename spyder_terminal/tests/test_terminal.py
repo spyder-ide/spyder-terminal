@@ -71,7 +71,7 @@ def check_pwd(termwidget, qtbot):
     """Check if pwd command is executed."""
     with qtbot.waitCallback(timeout=20000) as cb:
         termwidget.body.runJavaScript(PREFIX + "getTerminalLines()", cb)
-    result = LOCATION in cb.args[0]
+    result = LOCATION in str(cb.args[0] or '')
     if not result:
         termwidget.reload()
     return result
@@ -93,7 +93,7 @@ def check_output(termwidget, expected, qtbot):
     """Check if the output includes the expected string."""
     with qtbot.waitCallback(timeout=20000) as cb:
         termwidget.body.runJavaScript(PREFIX + "getTerminalLines()", cb)
-    result = expected in cb.args[0]
+    result = expected in str(cb.args[0] or '')
     if not result:
         termwidget.reload()
     return result
@@ -103,7 +103,7 @@ def check_increase_font_size(term, qtbot):
     expected = 15
     with qtbot.waitCallback(timeout=20000) as cb:
         term.body.runJavaScript(PREFIX + "increaseFontSize()", cb)
-    result = cb.args[0] > expected
+    result = int(cb.args[0] or 0) > expected
     if not result:
         term.reload()
     return result
@@ -112,7 +112,7 @@ def check_decrease_font_size(term, qtbot):
     expected = 16
     with qtbot.waitCallback(timeout=20000) as cb:
         term.body.runJavaScript(PREFIX + "decreaseFontSize()", cb)
-    result = cb.args[0] < expected
+    result = int(cb.args[0] or 0) < expected
     if not result:
         term.reload()
     return result
@@ -166,6 +166,7 @@ def setup_terminal(qtbot_module, request):
             pass
 
     main = MainMock()
+    main.resize(640, 400)
     qtbot_module.addWidget(main)
     CONF.register_plugin(TerminalPlugin)
     terminal = TerminalPlugin(main, CONF)
@@ -354,7 +355,7 @@ def test_new_terminal(setup_terminal, qtbot_module):
     terminal = setup_terminal
     qtbot_module.waitUntil(
         lambda: terminal.get_widget().server_is_ready(), timeout=TERM_UP)
-    qtbot_module.wait(2000)
+    qtbot_module.wait(4000)
 
     # Test if server is running
     port = terminal.get_widget().port
@@ -363,23 +364,24 @@ def test_new_terminal(setup_terminal, qtbot_module):
 
     terminal.create_new_term()
     term = terminal.get_widget().get_current_term()
-    qtbot_module.wait(2000)
+    qtbot_module.wait(4000)
     # Move to LOCATION
     # qtbot_module.keyClicks(term.view, 'cd {}'.format(LOCATION))
     # qtbot_module.keyPress(term.view, Qt.Key_Return)
     term.exec_cmd('cd {}'.format(LOCATION_SLASH))
+    qtbot_module.wait(4000)
 
     # Clear
     # qtbot_module.keyClicks(term.view, 'clear')
     # qtbot_module.keyPress(term.view, Qt.Key_Return)
     term.exec_cmd(CLEAR)
+    qtbot_module.wait(4000)
 
     # Run pwd
     # qtbot_module.keyClicks(term.view, 'pwd')
     # qtbot_module.keyPress(term.view, Qt.Key_Return)
-    qtbot_module.wait(4000)
     term.exec_cmd(PWD)
-    qtbot_module.wait(2000)
+    qtbot_module.wait(4000)
 
     # Assert pwd is LOCATION
     term.resize(900, 700)
@@ -513,20 +515,22 @@ def test_zoom_new_term(setup_terminal, qtbot_module):
     assert term1_zoom == new_zoom
 
 
-@pytest.mark.skipif(os.name == 'nt', reason="Uses seq")
 def test_scrollbar_visible(setup_terminal, qtbot_module):
     """
     The scrollbar stays visible when there's output to scroll, like before
     xterm 6, whose scrollbar only shows while scrolling or hovering.
     """
     terminal = setup_terminal
-    terminal.get_widget().resize(640, 400)
-    qtbot_module.wait(1000)
     term = terminal.get_widget().get_current_term()
-    term.exec_cmd('seq 1 300')
-    qtbot_module.wait(2000)
+    qtbot_module.wait(4000)
+    if os.name == "nt":
+        term.exec_cmd('FOR /L %i IN (1,1,300) DO @echo %i')
+    else:
+        term.exec_cmd('seq 1 300')
+    qtbot_module.wait(5000)
 
     result = []
+    # TODO: Need for a different snippet for scrollbar state to check with Qt6?
     term.view.document.runJavaScript(SCROLLBAR_STATE, result.append)
     qtbot_module.waitUntil(lambda: bool(result), timeout=TERM_UP)
     (opacity, width, slider_height, bar_height, track, handle,
