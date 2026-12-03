@@ -13,6 +13,7 @@ import sys
 
 # Third-party imports
 import qstylizer
+from qtpy import QT6
 from qtpy.QtCore import (Qt, QUrl, Slot, QEvent, QTimer, Signal,
                          QObject)
 from qtpy.QtGui import QKeySequence
@@ -113,6 +114,7 @@ class TerminalWidget(SpyderWidgetMixin, QFrame):
         SpyderWidgetMixin.__init__(self, class_parent=parent)
         url = 'http://127.0.0.1:{0}?path={1}'.format(port, path)
         self.handler = ChannelHandler(self)
+        self.handler.sig_ready.connect(lambda: self.setup_term(config_id=config_id))
         self.handler.sig_ready.connect(lambda: self.terminal_ready.emit())
         self.handler.sig_closed.connect(lambda: self.terminal_closed.emit())
         self.view_ready = False
@@ -130,7 +132,6 @@ class TerminalWidget(SpyderWidgetMixin, QFrame):
 
         self.body = self.view.document
 
-        self.handler.sig_ready.connect(lambda: self.setup_term(config_id=config_id))
         self.view.sig_focus_in_event.connect(
             lambda: self._apply_stylesheet(focus=True))
         self.view.sig_focus_out_event.connect(
@@ -537,14 +538,24 @@ class TermView(SpyderWidgetMixin, QWebEngineView):
         key = event.key()
         modifiers = event.modifiers()
 
-        if modifiers & Qt.ShiftModifier:
-            key += Qt.SHIFT
-        if modifiers & Qt.ControlModifier:
-            key += Qt.CTRL
-        if modifiers & Qt.AltModifier:
-            key += Qt.ALT
-        if modifiers & Qt.MetaModifier:
-            key += Qt.META
+        if QT6:
+            if modifiers & Qt.ShiftModifier:
+                key = Qt.ShiftModifier | Qt.Key(key) if isinstance(key, int) else key
+            if modifiers & Qt.ControlModifier:
+                key = Qt.ControlModifier | Qt.Key(key) if isinstance(key, int) else key
+            if modifiers & Qt.AltModifier:
+                key = Qt.AltModifier | Qt.Key(key) if isinstance(key, int) else key
+            if modifiers & Qt.MetaModifier:
+                key = Qt.MetaModifier | Qt.Key(key) if isinstance(key, int) else key
+        else:
+            if modifiers & Qt.ShiftModifier:
+                key += Qt.SHIFT
+            if modifiers & Qt.ControlModifier:
+                key += Qt.CTRL
+            if modifiers & Qt.AltModifier:
+                key += Qt.ALT
+            if modifiers & Qt.MetaModifier:
+                key += Qt.META
 
         sequence = QKeySequence(key).toString(QKeySequence.PortableText)
         if event == QKeySequence.Paste:

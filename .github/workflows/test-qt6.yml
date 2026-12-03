@@ -87,11 +87,11 @@ jobs:
       - name: Run tests (Linux)
         if: matrix.OS == 'ubuntu'
         shell: bash -l {0}
-        run: xvfb-run --auto-servernum python runtests.py || xvfb-run --auto-servernum python runtests.py || xvfb-run --auto-servernum python runtests.py || xvfb-run --auto-servernum python runtests.py || xvfb-run --auto-servernum python runtests.py
+        run: xvfb-run --auto-servernum python runtests.py
       - name: Run tests (Windows and macOS)
         if: matrix.OS != 'ubuntu'
         shell: bash -l {0}
-        run: python runtests.py || python runtests.py || python runtests.py || python runtests.py || python runtests.py
+        run: python runtests.py
       - name: Coverage
         shell: bash -l {0}
         run: codecov
