@@ -19,6 +19,7 @@ jobs:
       PYTHON_VERSION: ${{ matrix.PYTHON_VERSION }}
       USE_CONDA: ${{ matrix.INSTALL_TYPE == 'conda' }}
       USE_GDB: 'false'
+      QTWEBENGINE_CHROMIUM_FLAGS: '--disable-gpu --no-sandbox'
     strategy:
       fail-fast: false
       matrix:
@@ -58,7 +59,7 @@ jobs:
         run: python setup.py build_static
       - name: Run tests
         shell: bash -l {0}
-        run: xvfb-run --auto-servernum python runtests.py || xvfb-run --auto-servernum python runtests.py || xvfb-run --auto-servernum python runtests.py || xvfb-run --auto-servernum python runtests.py || xvfb-run --auto-servernum python runtests.py
+        run: xvfb-run --auto-servernum python runtests.py
       - name: Coverage
         shell: bash -l {0}
         run: codecov

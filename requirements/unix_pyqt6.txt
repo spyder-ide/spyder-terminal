@@ -1,0 +1,7 @@
+pexpect
+tornado
+coloredlogs
+requests
+terminado>=0.13.1
+pyqt6>=6.9,<=6.11
+pyqt6-webengine>=6.9
