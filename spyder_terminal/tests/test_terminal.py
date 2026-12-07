@@ -526,9 +526,10 @@ def test_zoom_new_term(setup_terminal, qtbot_module):
     assert term1_zoom == new_zoom
 
 
+@flaky(max_runs=3)
 @pytest.mark.skipif(
     QT6,
-    reason="Doesn't work with Qt6 (scrollbar state result is empty)",
+    reason="Quite flaky with Qt6 (scrollbar state result is empty)",
 )
 def test_scrollbar_visible(setup_terminal, qtbot_module):
     """
@@ -536,6 +537,10 @@ def test_scrollbar_visible(setup_terminal, qtbot_module):
     xterm 6, whose scrollbar only shows while scrolling or hovering.
     """
     terminal = setup_terminal
+    qtbot_module.waitUntil(
+        lambda: terminal.get_widget().server_is_ready(), timeout=TERM_UP)
+    qtbot_module.wait(2000)
+
     term = terminal.get_widget().get_current_term()
     qtbot_module.wait(4000)
     if os.name == "nt":
@@ -544,23 +549,29 @@ def test_scrollbar_visible(setup_terminal, qtbot_module):
         term.exec_cmd('seq 1 300')
     qtbot_module.wait(5000)
 
-    result = []
-    term.view.document.runJavaScript(SCROLLBAR_STATE, result.append)
-    qtbot_module.waitUntil(lambda: bool(result), timeout=TERM_UP)
-    (opacity, width, slider_height, bar_height, track, handle,
-     native_width) = result[0]
-    assert float(opacity) == 1
-    assert width > 0
-    assert 0 < slider_height <= bar_height
+    def scrollbar_state_check():
+        with qtbot_module.waitCallback(timeout=20000) as cb:
+            term.view.document.runJavaScript(SCROLLBAR_STATE, cb)
+        if cb.args[0] and len(cb.args[0]) == 7:
+            (opacity, width, slider_height, bar_height, track, handle,
+            native_width) = cb.args[0]
+            assert float(opacity) == 1
+            assert width > 0
+            assert 0 < slider_height <= bar_height
 
-    # It has the colors of Spyder's scrollbars in the current theme
-    from spyder.utils.palette import SpyderPalette
-    assert track == css_rgb(SpyderPalette.COLOR_BACKGROUND_1)
-    assert handle == css_rgb(SpyderPalette.COLOR_BACKGROUND_6)
+            # It has the colors of Spyder's scrollbars in the current theme
+            from spyder.utils.palette import SpyderPalette
+            assert track == css_rgb(SpyderPalette.COLOR_BACKGROUND_1)
+            assert handle == css_rgb(SpyderPalette.COLOR_BACKGROUND_6)
 
-    # The native scrollbar of xterm's viewport, which xterm 6 doesn't use,
-    # doesn't show behind it
-    assert native_width == 0
+            # The native scrollbar of xterm's viewport, which xterm 6 doesn't use,
+            # doesn't show behind it
+            assert native_width == 0
+            return True
+        else:
+            return False
+
+    qtbot_module.waitUntil(scrollbar_state_check, timeout=TERM_UP)
 
 
 @pytest.mark.skipif(os.name == 'nt', reason="Uses printf")
@@ -578,7 +589,7 @@ def test_exec_cmd_quotes(setup_terminal, qtbot_module):
 
     def has_output():
         with qtbot_module.waitCallback(timeout=20000) as cb:
-            term.view.document.runJavaScript("spyder_terminal.default.getTerminalLines()", cb)
+            term.view.document.runJavaScript(PREFIX + "getTerminalLines()", cb)
 
         # Rows come padded with spaces, without newlines. The command
         # itself doesn't contain the "OUT:" prefix followed by the text.

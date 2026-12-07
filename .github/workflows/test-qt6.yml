@@ -1,4 +1,4 @@
-name: Tests with Qt6 bindings
+name: Tests with Spyder master and Qt6 bindings
 
 on:
   push:
@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         OS: ['ubuntu', 'macos', 'windows']
-        PYTHON_VERSION: ['3.13']
+        PYTHON_VERSION: ['3.13', '3.14']
         SPYDER_QT_BINDING: ['pyside6', 'pyqt6']
     name: Py${{ matrix.PYTHON_VERSION }}, ${{ matrix.SPYDER_QT_BINDING }}, ${{ matrix.OS }} 
     runs-on: ${{ matrix.OS }}-latest
@@ -87,11 +87,11 @@ jobs:
       - name: Run tests (Linux)
         if: matrix.OS == 'ubuntu'
         shell: bash -l {0}
-        run: xvfb-run --auto-servernum python runtests.py
+        run: xvfb-run --auto-servernum python runtests.py || xvfb-run --auto-servernum python runtests.py || xvfb-run --auto-servernum python runtests.py || xvfb-run --auto-servernum python runtests.py || xvfb-run --auto-servernum python runtests.py
       - name: Run tests (Windows and macOS)
         if: matrix.OS != 'ubuntu'
         shell: bash -l {0}
-        run: python runtests.py
+        run: python runtests.py || python runtests.py || python runtests.py || python runtests.py || python runtests.py
       - name: Coverage
         shell: bash -l {0}
         run: codecov

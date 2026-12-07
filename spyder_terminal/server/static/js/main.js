@@ -224,10 +224,12 @@ function consoleReady() {
 
 function scrollTerm(delta) {
   let viewport = document.getElementById('.xterm-viewport');
-  let curScrollPos = viewport.scrollTop();
-  let maxHeight = viewport.prop('scrollHeight') - viewport.innerHeight();
-  curScrollPos = Math.min(maxHeight, Math.max(0, curScrollPos - delta));
-  document.getElementById('.xterm-viewport').animate({ scrollTop: curScrollPos }, 0);
+  if(viewport != null) {
+    let curScrollPos = viewport.scrollTop();
+    let maxHeight = viewport.prop('scrollHeight') - viewport.innerHeight();
+    curScrollPos = Math.min(maxHeight, Math.max(0, curScrollPos - delta));
+    document.getElementById('.xterm-viewport').animate({ scrollTop: curScrollPos }, 0);
+  }
 }
 
 function isAlive() {
