@@ -112,9 +112,12 @@ class TerminalWidget(SpyderWidgetMixin, QFrame):
         """Frame main constructor."""
         QFrame.__init__(self, parent)
         SpyderWidgetMixin.__init__(self, class_parent=parent)
+
         url = 'http://127.0.0.1:{0}?path={1}'.format(port, path)
         self.handler = ChannelHandler(self)
-        self.handler.sig_ready.connect(lambda: self.setup_term(config_id=config_id))
+        self.handler.sig_ready.connect(
+            lambda: self.setup_term(config_id=config_id)
+        )
         self.handler.sig_ready.connect(lambda: self.terminal_ready.emit())
         self.handler.sig_closed.connect(lambda: self.terminal_closed.emit())
         self.view_ready = False
@@ -428,6 +431,7 @@ class TermView(SpyderWidgetMixin, QWebEngineView):
         """Webview main constructor."""
         QWebEngineView.__init__(self, parent)
         SpyderWidgetMixin.__init__(self, class_parent=parent)
+
         # Define a profile instance so each webview is independent even when
         # pointing to the same URL
         # Don't set parent to prevent warning when releasing profile
@@ -540,13 +544,29 @@ class TermView(SpyderWidgetMixin, QWebEngineView):
 
         if QT6:
             if modifiers & Qt.ShiftModifier:
-                key = Qt.ShiftModifier | Qt.Key(key) if isinstance(key, int) else key
+                key = (
+                    Qt.ShiftModifier | Qt.Key(key)
+                    if isinstance(key, int)
+                    else key
+                )
             if modifiers & Qt.ControlModifier:
-                key = Qt.ControlModifier | Qt.Key(key) if isinstance(key, int) else key
+                key = (
+                    Qt.ControlModifier | Qt.Key(key)
+                    if isinstance(key, int)
+                    else key
+                )
             if modifiers & Qt.AltModifier:
-                key = Qt.AltModifier | Qt.Key(key) if isinstance(key, int) else key
+                key = (
+                    Qt.AltModifier | Qt.Key(key)
+                    if isinstance(key, int)
+                    else key
+                )
             if modifiers & Qt.MetaModifier:
-                key = Qt.MetaModifier | Qt.Key(key) if isinstance(key, int) else key
+                key = (
+                    Qt.MetaModifier | Qt.Key(key)
+                    if isinstance(key, int)
+                    else key
+                )
         else:
             if modifiers & Qt.ShiftModifier:
                 key += Qt.SHIFT

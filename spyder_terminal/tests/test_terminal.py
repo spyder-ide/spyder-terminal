@@ -72,7 +72,11 @@ def check_pwd(termwidget, qtbot):
     """Check if pwd command is executed."""
     with qtbot.waitCallback(timeout=20000) as cb:
         termwidget.body.runJavaScript(PREFIX + "getTerminalLines()", cb)
-    result = os.path.normpath(LOCATION) in os.path.normpath(str(cb.args[0] or ''))
+
+    result = os.path.normpath(LOCATION) in os.path.normpath(
+        str(cb.args[0] or "")
+    )
+
     return result
 
 
@@ -92,9 +96,11 @@ def check_non_empty_output(termwidget, qtbot):
     """Check if the output includes the expected string."""
     with qtbot.waitCallback(timeout=20000) as cb:
         termwidget.body.runJavaScript(PREFIX + "getTerminalLines()", cb)
+
     result = str(cb.args[0] or '') != ''
     if not result:
         termwidget.reload()
+
     return result
 
 
@@ -102,7 +108,9 @@ def check_output(termwidget, expected, qtbot):
     """Check if the output includes the expected string."""
     with qtbot.waitCallback(timeout=20000) as cb:
         termwidget.body.runJavaScript(PREFIX + "getTerminalLines()", cb)
+
     result = expected in str(cb.args[0] or '')
+
     return result
 
 
@@ -110,14 +118,18 @@ def check_increase_font_size(term, qtbot):
     expected = 15
     with qtbot.waitCallback(timeout=20000) as cb:
         term.body.runJavaScript(PREFIX + "increaseFontSize()", cb)
+
     result = int(cb.args[0] or 0) > expected
+
     return result
 
 def check_decrease_font_size(term, qtbot):
     expected = 16
     with qtbot.waitCallback(timeout=20000) as cb:
         term.body.runJavaScript(PREFIX + "decreaseFontSize()", cb)
+
     result = int(cb.args[0] or 0) < expected
+
     return result
 
 
@@ -125,7 +137,9 @@ def check_fonts(term, expected, qtbot):
     """Check if terminal fonts were updated."""
     with qtbot.waitCallback(timeout=20000) as cb:
         term.body.runJavaScript(PREFIX + "getFonts()", cb)
+
     result = cb.args[0] == expected
+
     return result
 
 
@@ -137,7 +151,9 @@ def check_hex_to_rgb(term, qtbot):
         term.body.runJavaScript(
             PREFIX + "hexToRGB('{}')".format(color), cb
         )
+
     result = cb.args[0] == expected
+
     return result
 
 
@@ -178,8 +194,10 @@ def setup_terminal(qtbot_module, request):
         main.show()
 
     qtbot_module.waitUntil(
-        lambda: check_non_empty_output(terminal.get_widget().get_current_term(), qtbot_module),
-        timeout=TERM_UP
+        lambda: check_non_empty_output(
+            terminal.get_widget().get_current_term(), qtbot_module
+        ),
+        timeout=TERM_UP,
     )
     qtbot_module.wait(2000)
 
@@ -264,7 +282,9 @@ def test_terminal_color(setup_terminal, qtbot_module):
     port = terminal.get_widget().port
     status_code = requests.get('http://127.0.0.1:{}'.format(port)).status_code
     assert status_code == 200
-    qtbot_module.waitUntil(lambda: check_hex_to_rgb(term, qtbot_module),  timeout=TERM_UP)
+    qtbot_module.waitUntil(
+        lambda: check_hex_to_rgb(term, qtbot_module), timeout=TERM_UP
+    )
 
 
 def test_terminal_find(setup_terminal, qtbot_module):
@@ -369,7 +389,9 @@ def test_new_terminal(setup_terminal, qtbot_module):
 
     terminal.create_new_term()
     term = terminal.get_widget().get_current_term()
-    qtbot_module.waitUntil(lambda: check_non_empty_output(term, qtbot_module), timeout=TERM_UP)
+    qtbot_module.waitUntil(
+        lambda: check_non_empty_output(term, qtbot_module), timeout=TERM_UP
+    )
     qtbot_module.wait(2000)
 
     # Move to LOCATION
@@ -414,7 +436,9 @@ def test_close_terminal_manually(setup_terminal, qtbot_module):
     terminal.create_new_term()
     initial_num = len(terminal.get_widget().get_terms())
     term = terminal.get_widget().get_current_term()
-    qtbot_module.waitUntil(lambda: check_non_empty_output(term, qtbot_module), timeout=TERM_UP)
+    qtbot_module.waitUntil(
+        lambda: check_non_empty_output(term, qtbot_module), timeout=TERM_UP
+    )
     qtbot_module.wait(2000)
 
     term.exec_cmd(EXIT)
@@ -455,13 +479,17 @@ def test_conda_path_1(setup_terminal, qtbot_module):
     qtbot_module.wait(2000)
 
     term = terminal.get_widget().get_current_term()
-    qtbot_module.waitUntil(lambda: check_non_empty_output(term, qtbot_module), timeout=TERM_UP)
+    qtbot_module.waitUntil(
+        lambda: check_non_empty_output(term, qtbot_module), timeout=TERM_UP
+    )
     qtbot_module.wait(2000)
 
     # Check that conda list works
     term.exec_cmd("conda env list")
     qtbot_module.wait(1000)
-    qtbot_module.waitUntil(lambda: check_output(term, "test", qtbot_module), timeout=TERM_UP)
+    qtbot_module.waitUntil(
+        lambda: check_output(term, "test", qtbot_module), timeout=TERM_UP
+    )
 
 
 def test_conda_path_2(setup_terminal, qtbot_module):
@@ -473,13 +501,17 @@ def test_conda_path_2(setup_terminal, qtbot_module):
     qtbot_module.wait(2000)
 
     term = terminal.get_widget().get_current_term()
-    qtbot_module.waitUntil(lambda: check_non_empty_output(term, qtbot_module), timeout=TERM_UP)
+    qtbot_module.waitUntil(
+        lambda: check_non_empty_output(term, qtbot_module), timeout=TERM_UP
+    )
     qtbot_module.wait(2000)
 
     # Try to deactivate the current environment
     term.exec_cmd("conda deactivate")
     qtbot_module.wait(1000)
-    qtbot_module.waitUntil(lambda: check_output(term, "base", qtbot_module), timeout=TERM_UP)
+    qtbot_module.waitUntil(
+        lambda: check_output(term, "base", qtbot_module), timeout=TERM_UP
+    )
 
 
 def test_zoom(setup_terminal, qtbot_module):
@@ -538,7 +570,8 @@ def test_scrollbar_visible(setup_terminal, qtbot_module):
     """
     terminal = setup_terminal
     qtbot_module.waitUntil(
-        lambda: terminal.get_widget().server_is_ready(), timeout=TERM_UP)
+        lambda: terminal.get_widget().server_is_ready(), timeout=TERM_UP
+    )
     qtbot_module.wait(2000)
 
     term = terminal.get_widget().get_current_term()
@@ -581,7 +614,9 @@ def test_exec_cmd_quotes(setup_terminal, qtbot_module):
     widget = terminal.get_widget()
     widget.create_new_term()
     term = widget.get_current_term()
-    qtbot_module.waitUntil(lambda: check_non_empty_output(term, qtbot_module), timeout=TERM_UP)
+    qtbot_module.waitUntil(
+        lambda: check_non_empty_output(term, qtbot_module), timeout=TERM_UP
+    )
     qtbot_module.wait(2000)
 
     term.exec_cmd("""printf 'OUT:%s\\n' "it's \\"quoted\\"" 'back\\slash'""")
