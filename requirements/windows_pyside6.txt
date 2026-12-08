@@ -1,0 +1,6 @@
+pywinpty
+tornado
+coloredlogs
+requests
+terminado>=0.13.1
+pyside6>=6.9,<6.12

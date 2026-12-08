@@ -68,7 +68,7 @@ function createTerminal(){
       const rows = size.rows;
       const url = '/api/terminals/' + pid + '/size?cols=' + cols + '&rows=' + rows;
 
-      fetch(url, {method: 'POST', headers: myHeaders});
+      fetch(url, {method: 'POST', headers: myHeaders}).catch((error) => {console.log(error)});
   });
 
   protocol = (location.protocol === 'https:') ? 'wss://' : 'ws://';
@@ -103,7 +103,7 @@ function createTerminal(){
       socket.onclose = closeTerm;
       socket.onerror = closeTerm;
     });
-  });
+  }).catch((error) => {console.log(error)});
 }
 
 function loadRenderer() {
@@ -178,9 +178,11 @@ function setcwd(cwd) {
 
 function getTerminalLines(){
   let text = '';
-  let totalLines = term.buffer.active.length;
-  for(let row = 0; row < totalLines; row++){
-    text += term.buffer.active.getLine(row).translateToString(false);
+  if(typeof term != "undefined"){
+    let totalLines = term.buffer.active.length;
+    for(let row = 0; row < totalLines; row++){
+      text += term.buffer.active.getLine(row).translateToString(false);
+    }
   }
   return text;
 }
@@ -222,10 +224,12 @@ function consoleReady() {
 
 function scrollTerm(delta) {
   let viewport = document.getElementById('.xterm-viewport');
-  let curScrollPos = viewport.scrollTop();
-  let maxHeight = viewport.prop('scrollHeight') - viewport.innerHeight();
-  curScrollPos = Math.min(maxHeight, Math.max(0, curScrollPos - delta));
-  document.getElementById('.xterm-viewport').animate({ scrollTop: curScrollPos }, 0);
+  if(viewport != null) {
+    let curScrollPos = viewport.scrollTop();
+    let maxHeight = viewport.prop('scrollHeight') - viewport.innerHeight();
+    curScrollPos = Math.min(maxHeight, Math.max(0, curScrollPos - delta));
+    document.getElementById('.xterm-viewport').animate({ scrollTop: curScrollPos }, 0);
+  }
 }
 
 function isAlive() {
@@ -283,7 +287,7 @@ function runRealTerminal() {
   fitFont(curFont);
   alive = true;
   let timer = setInterval( () => {
-    if(term !== undefined) {
+    if(typeof term != "undefined") {
       fitFont(curFont);
       window.dispatchEvent(promptEvent);
       clearInterval(timer);
